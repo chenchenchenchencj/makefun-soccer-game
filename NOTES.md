@@ -70,9 +70,10 @@ controls.
 
 ## Files
 
-- `main.ts` — entrypoint dossier. It collects the game's facts, hashes every
-  shipped file, embeds the four screenshots, and writes a deterministic
-  `dossier.json` under `MAKEFUN_OUTPUT_DIR`.
+- `main.ts` — bounty entrypoint. It stages `game/` and `screenshots/` into
+  `/output` (or `MAKEFUN_OUTPUT_DIR` locally) and calls `buildDossier` from
+  `vendor/makefun-game.ts` with the gate caps to write a deterministic
+  `makefun/dossier/v1` `dossier.json`.
 - `game/index.html` — the page: a 1280×720 canvas and a screen-reader-only
   status line (announcements never show as a caption bar in screenshots).
 - `game/src/main.js` — the 60 Hz loop, screens (title, play, paused,

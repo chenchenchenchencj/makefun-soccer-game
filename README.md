@@ -55,9 +55,10 @@ can be muted in game.
 
 ## What is inside
 
-- `main.ts` — the entrypoint dossier. Run `MAKEFUN_OUTPUT_DIR=<dir> node main.ts`
-  and it writes a deterministic `dossier.json` with the game's facts, a sha256
-  manifest of every shipped file, and the four screenshots embedded as base64.
+- `main.ts` — the bounty entrypoint. Run `node main.ts` (or set
+  `MAKEFUN_OUTPUT_DIR=<dir>` locally) to stage `game/` and `screenshots/` into
+  `/output` and write a deterministic `makefun/dossier/v1` `dossier.json` via
+  `vendor/makefun-game.ts`.
 - `game/` — the whole game, plain ES modules: `index.html` plus `src/` with
   `main.js` (loop and screens), `world.js` (match simulation and physics),
   `render.js` (stick figures and themed chrome), `themes.js` (the three
