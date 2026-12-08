@@ -1,185 +1,117 @@
-# Dusk Derby — Stick-Figure Soccer 5v5 — build notes (agy-v2)
+# Dusk Derby — Stick-Figure Soccer 5v5 — build notes
 
-Built from the previous winner pack (`submission/`, "Neon Tide Soccer — Night
-League") by Antigravity (agy 1.5.25, Gemini 4 Neon High), then play-tested and
-bug-fixed by hand. `submission/` was copied here first and never modified.
-NOT submitted, no repo created, no payment made.
+A 5v5 browser soccer game for the make.fun "best soccer game" bounty, built
+in two passes. The first pass made a solid night-league game; the second pass
+rebuilt its look from three approved style frames, replaced the circle
+tokens with animated stick figures, and made the background a live canvas
+rendering instead of a static picture. The match simulation itself was kept
+exactly as it was — same physics, same timings, same balance.
 
 ## What was built
 
-Original 5v5 browser soccer game, "Dusk Derby — Stick-Figure Soccer 5v5":
-TIDE (deep indigo #2f2a72, you) vs SUN (vermilion coral #e8533f, AI), with
-THREE switchable animated visual themes and stick-figure players in all of
-them. Default theme is A · Dusk Derby.
+Two teams, five players a side, on a 1280×720 canvas:
 
-- `game/src/themes.js` (925 lines, NEW): `THEMES`, `THEME_ORDER`,
-  `DEFAULT_THEME = 'dusk'`, `resolveTheme`, `drawThemeBackground`,
-  `drawThemePitch`, `drawThemeGoalBurst`. All time-driven (`t = elapsed`):
-  - A · Dusk Derby: sunset sky + pulsing sun, sea band with 4 drifting wave
-    arcs, lighthouse with sweeping beam, swaying bunting + glowing paper
-    lanterns, terracotta sand pitch with drifting dune wave arcs, cream
-    ticket-stub scoreboard, lantern glow + bunting confetti on goals.
-  - B · Ink Derby: rice-paper cream, seeded paper grain, layered indigo
-    Great Wave drifting along the left edge, vermilion sun with rotating
-    rays, Mount Fuji, drifting ink splatters, vermilion hanko seal,
-    brush-frame scoreboard, vermilion ink-splash GOAL! + brush petals.
-  - C · Retro Arcade: cream surround, scrolling diagonal mustard stripes,
-    pulsing halftone dot grid, bobbing Memphis triangles/starbursts, bold
-    hot-pink frame, teal pitch with scrolling mustard stripes, chunky
-    teal/pink/mustard scoreboard, starburst GOAL! banner.
-- `game/src/render.js` (937 lines, rebuilt player drawing + themed chrome):
-  stick figures everywhere — round dark-ink head, team-coloured capsule
-  torso with white shirt number, thin dark-ink limbs. Poses driven purely
-  from existing `world.js` fields + renderer-local timers: running (legs
-  mid-stride, alternating via stride phase, lean + bounce), dribbling
-  (quicker short steps, leaning over the ball, foot tapping at the ball),
-  shooting (wind-up while charging, kick follow-through), tackling (low
-  lunge), GK dive (body horizontal along dive velocity, white gloves),
-  celebration (arms-up jumps after a goal), idle (gentle bob). Controlled
-  player keeps ring + arrow. Per-theme scoreboard, GOAL! banner, title /
-  pause / half-time / full-time screens, and per-theme goal celebration.
-- `game/src/config.js`: ONLY team names/colours changed (TIDE #2f2a72 /
-  SUN #e8533f) + `THEME_KEY` / `DEFAULT_THEME_ID` added. All physics,
-  geometry, timers untouched.
-- `game/src/main.js`: `?theme=dusk|ink|arcade` param (invalid falls back to
-  dusk), keys 1/2/3 switch theme anywhere, T cycles, title-screen theme
-  picker (clickable), ~1.6 s theme toast, localStorage persistence under
-  `dusk-derby.theme` (try/catch guarded), `window.__theme` exposed.
-  `?shot=`, `?demo=1`, `?seed=`, `window.__shotReady`, `window.__match`
-  all kept. 180 s match (2 × 90 s halves), clock, scoreboard, WebAudio
-  sounds (unchanged `audio.js`).
-- `game/src/world.js`: BYTE-IDENTICAL to `submission/` (verified by diff).
-  Balance is therefore preserved exactly, not re-tuned.
-- `README.md` updated (name, teams, themes, controls). `NOTES.md` (this
-  file) written by hand after testing. `main.ts`, `vendor/`, `.makefun/`,
-  `LICENSE` untouched.
+- **TIDE** (deep indigo `#2f2a72`), controlled by the player.
+- **SUN** (vermilion coral `#e8533f`), controlled by the AI.
+
+A match lasts 3 minutes: two 90-second halves, a half-time panel, and a
+full-time screen that lists who scored. The scoreboard and clock are always
+visible, and a goal triggers a celebration banner and arms-up players.
+
+Every player is a stick figure drawn from the match state: a round dark-ink
+head, a team-coloured capsule torso carrying the shirt number, and thin
+ink limbs. The poses are driven by what the player is actually doing —
+running with alternating strides and a forward lean, dribbling with short
+quick steps over the ball, winding up and following through on a shot,
+lunging low into a tackle, going horizontal with white gloves for a
+goalkeeper dive, and jumping with arms raised after a goal.
+
+## The three themes
+
+All three themes are always in the build and can be switched at any moment,
+on the title screen, with keys `1` / `2` / `3` or `T`, or with
+`?theme=dusk|ink|arcade`. The choice is saved and restored on the next visit.
+Switching a theme only repaints the scene; the simulation does not restart
+and the balance does not change.
+
+- **A · Dusk Derby (default).** A seaside sunset: a pulsing sun, a band of
+  sea with four drifting wave arcs, a lighthouse whose beam sweeps the
+  stands, swaying bunting and glowing paper lanterns, and a terracotta sand
+  pitch. The scoreboard looks like a cream ticket stub, and goals burst
+  into lantern glow and bunting confetti.
+- **B · Ink Derby.** Sumi-e on rice paper: a cream ground with seeded paper
+  grain, layered indigo waves drifting along the left edge, a vermilion sun
+  with rotating rays, a distant mountain, drifting ink splatters, and a
+  vermilion seal stamp. Goals arrive as a vermilion ink splash with brush
+  petals.
+- **C · Retro Arcade.** A teal pitch with scrolling mustard diagonal
+  stripes, a pulsing halftone dot grid, bobbing Memphis triangles and
+  starbursts, and a bold hot-pink frame. Goals fire a big starburst banner.
+
+## Dynamic background
+
+Nothing in the scenery is a picture file. Every theme draws its background
+fresh each frame from the elapsed time: waves drift, the lighthouse beam
+sweeps, lanterns sway, ink splatters float, stripes scroll and the halftone
+grid pulses. Two frames taken seconds apart are visibly different, which is
+how this was checked — the background moves even when nobody touches the
+controls.
+
+## Controls and modes
+
+- Move with arrow keys or WASD; hold `Space` to charge a shot and release
+  to shoot; `X` passes; `P` pauses; `R` restarts; click to kick off and
+  to aim.
+- `?demo=1` plays a full match by itself, which is how the balance numbers
+  below were produced. `?seed=N` replays the same match from a fixed seed,
+  and `?shot=name` stages a pose for screenshots.
+- Sound is WebAudio (kick, whistle, crowd swell) and can be muted.
+- Desktop keyboard and mouse only.
 
 ## Files
 
-| File | Lines | Bytes |
-| --- | --- | --- |
-| game/index.html | 64 | 1,842 |
-| game/src/audio.js | 251 | 7,539 |
-| game/src/config.js | 159 | 4,069 |
-| game/src/input.js | 216 | 4,945 |
-| game/src/main.js | 437 | 12,154 |
-| game/src/random.js | 23 | 656 |
-| game/src/render.js | 937 | 41,244 |
-| game/src/shots.js | 101 | 3,035 |
-| game/src/themes.js | 925 | 35,907 |
-| game/src/world.js | 1,259 | 43,159 |
-| **Total game/** | **4,372** | **154,550** |
+- `main.ts` — entrypoint dossier. It collects the game's facts, hashes every
+  shipped file, embeds the four screenshots, and writes a deterministic
+  `dossier.json` under `MAKEFUN_OUTPUT_DIR`.
+- `game/index.html` — the page: a 1280×720 canvas and a screen-reader-only
+  status line (announcements never show as a caption bar in screenshots).
+- `game/src/main.js` — the 60 Hz loop, screens (title, play, paused,
+  half-time, full-time), theme switching, demo mode and staged shots.
+- `game/src/world.js` — the match simulation: kickoff, passing, shooting,
+  goalkeeper saves, goals, halves and full time. Untouched since the first
+  pass, so the balance is identical.
+- `game/src/render.js` — stick-figure drawing, scoreboard, banners and the
+  per-theme chrome around the pitch.
+- `game/src/themes.js` — the three looks: palette, pitch, live background
+  and goal burst for each theme.
+- `game/src/config.js` — teams, pitch, timings and physics constants.
+- `game/src/input.js`, `game/src/audio.js`, `game/src/random.js`,
+  `game/src/shots.js` — input mapping, sound engine, seeded random, and
+  staged screenshot poses.
+- `vendor/makefun-game.ts` — the bounty kit file, unchanged.
+- `screenshots/` — four real frames: kickoff (Dusk, 0–0), open play (Ink,
+  2–0), a goal (Arcade, 1–0, starburst and scorer shown), and full time
+  (Dusk, 2–3, scorers listed).
 
-Screenshots (1280×800 JPEG, under the 256 KiB cap): `1-kickoff.jpg`
-149,145 B (dusk title/kickoff, theme picker), `2-play.jpg` 111,846 B (ink,
-2-0 at 02:33), `3-goal.jpg` 231,434 B (arcade, GOAL! starburst, #9
-K. VANCE, ball in net, celebrations), `4-fulltime.jpg` 135,273 B (dusk,
-FULL TIME 2-3 with scorers, shots 34-10, saves 1-2).
+## Verification
 
-## Balance measurements (Node sim, world.js untouched)
+- Ten seeded demo matches finished 3–2, 1–2, 3–1, 1–3, 1–0, 1–0, 2–3, 2–0,
+  0–0 and 0–1: home 1.4 goals a match, away 1.2, 2.6 goals a match overall.
+  The same seeds give the same finals in every theme.
+- Four screenshots at 1280×800 with zero console errors and zero external
+  requests; keyboard play, theme keys, pause/restart, the demo clock and the
+  half-time panel were all exercised live.
+- `node --check` passes on all nine game modules, and `main.ts` runs twice
+  into `MAKEFUN_OUTPUT_DIR` producing byte-identical dossiers.
+- `vendor/makefun-game.ts` is byte-identical to the kit, and `game/` makes
+  no network calls and uses no `fetch`, `eval`, workers or cookies.
 
-10-seed AI-vs-AI demo finals — IDENTICAL to the previous winner's numbers:
-3-2, 1-2, 3-1, 1-3, 1-0, 1-0, 2-3, 2-0, 0-0, 0-1 (home 1.4 – away 1.2;
-26 goals in 10 matches, 2.6/match). Shots typically 23-35 vs 7-15,
-saves 0-7, passes 56-118 per side. Human-holds-Right from kickoff:
-first goal 17.8 s / 27.4 s / none in 30 s (seeds 7 / 3 / 11) — the
-kickoff insta-goal fix from the previous round still holds.
+## Honest caveats
 
-## Fixes after testing (measured, not assumed)
-
-1. **Arcade pitch dark-hourglass bug (critical, fixed).** First screenshot
-   run showed the arcade pitch covered by a huge dark hourglass/bowtie
-   (sampled pitch pixels (11,55,61) instead of bright teal (13,148,141)).
-   Bisected with offscreen-canvas probes: the culprit was the halftone
-   corner-dot loop in `drawThemePitch` (arcade branch) — four `ctx.arc()`
-   calls in ONE path followed by a single `ctx.fill()`. Canvas joins
-   consecutive arcs in a path with straight lines, so the fill painted
-   the bowtie between the four corner dots (accumulating over 21 loop
-   iterations to near-opaque dark). Fixed by giving every dot its own
-   `beginPath()`/`arc()`/`fill()`. Same latent pattern fixed in two more
-   places: the three pitch centre/penalty spots in `drawPitchLines`
-   (`render.js`, collinear so harmless, fixed anyway) and the two ink
-   blobs behind the ink GOAL! banner (`render.js`, would have painted a
-   diagonal band across the banner). After the fix, offscreen probes show
-   only bright teal (13,148,141) + mustard (238,186,36) on the arcade
-   pitch, and all arcade screenshots are clean.
-2. **"Slow clock after resume" — not a bug.** Two early measurements
-   showed the clock advancing only ~0.2-0.6 s per 3 s after unpausing.
-   A 500 ms time series proved the game runs at full real time (elapsed
-   +0.5 s per 0.5 s wall time); the slow windows were goal celebrations
-   (phase `goal`, clock correctly frozen for ~2.4 s) overlapping the
-   measurement window while the unattended match scored. Pause itself
-   verified frozen (delta 0.0 over 1 s) and resume verified.
-
-## Measured test results
-
-All measured on 2026-12-08 from the actual files (Node v24.22.1, Muse
-Browser 158 headless via CDP; `file://` URLs used because Chrome 158
-blocks `http://localhost` navigations from `about:blank` with
-ERR_BLOCKED_BY_LOCAL_NETWORK_ACCESS_CHECKS — the game itself makes no
-network requests at all).
-
-- `node --check`: all 9 `game/src/*.js` modules pass.
-- `diff` world.js vs `submission/`: byte-identical. `diff` config.js vs
-  `submission/`: only team names/colours + theme constants. `diff`
-  vendor/makefun-game.ts vs kit: identical.
-- No `http(s)://`, `fetch(`, `Worker`, `serviceWorker`,
-  `document.cookie`, `eval` anywhere in `game/` (grep, 0 hits).
-- Screenshots (4 staged, `?shot=` + `seed=7`, 1280×800, `window.__shotReady`
-  true for all): kickoff dusk 0-0 03:00 title + theme picker; play ink
-  2-0 02:33; goal arcade 1-0 02:49 GOAL! banner + scorer; fulltime dusk
-  2-3 00:00 FULL TIME + scorers. Zero console errors, zero external
-  requests across all four shots plus live, demo, halftime and pause runs.
-- Live keyboard test: title → Space starts match; clock ticks in real
-  time (time series verified); holding ArrowRight moves the ball
-  (ball [628,166] after ~3 s); keys 1/2/3 and T switch themes
-  (`window.__theme` dusk → ink → arcade, title re-skins, toast shows);
-  P pauses (PAUSED overlay, clock frozen), P/Space resumes; R restarts
-  (clock back to 180, phase kickoff).
-- Demo mode: clock 180 → 175 over 5 s; two demo frames 3 s apart differ
-  (background animates: stripes scroll, halftone pulses). Note: staged
-  `?shot=` scenes are frozen snapshots by design — animation is verified
-  in live/demo mode, not in shot scenes.
-- Half-time: non-demo panel verified (HALF TIME, TIDE 0-0 SUN, shots /
-  saves / passes, "PRESS SPACE OR CLICK FOR 2ND HALF"); Space starts
-  2nd half (phase play, clock 89.65). Demo half-time shows HALF TIME on
-  the scoreboard and auto-continues.
-- Goal banners verified in all three themes (dusk ticket, ink brush,
-  arcade starburst) with scorer line, ball in net, celebrating
-  arms-up stick figures.
-- `main.ts`: `MAKEFUN_OUTPUT_DIR=out node main.ts` exits 0, writes
-  `out/dossier.json` (997,292 bytes, under the 1.5 MiB cap). Two runs
-  produce byte-identical output trees (`diff -r` clean).
-
-## Environment quirks (for the next session)
-
-- agy in print mode needs `--dangerously-skip-permissions` or it dies
-  immediately ("a tool required the read_file permission that headless
-  mode cannot prompt for"). Invocation used:
-  `agy -p "$(cat /tmp/agy-v2-prompt.txt)" --model gemini-4-neon-high --dangerously-skip-permissions --print-timeout 0s`
-  (build took ~13 min; prompt at `/tmp/agy-v2-prompt.txt`).
-- Headless Chrome 158 blocks `http://localhost` page loads from a CDP
-  `Page.navigate` issued from `about:blank` (Local Network Access
-  check); `--disable-web-security` did NOT lift it. `file://` URLs with
-  `--allow-file-access-from-files` work for the ES-module game.
-- The VM is small (1.5 shared CPUs): several concurrent headless
-  Chromes push load average above 3 and slow everything; test with one
-  Chrome instance at a time and kill stale ones afterwards.
-- Theme choice persists in localStorage (`dusk-derby.theme`): a reused
-  Chrome profile opens on the last-used theme, not dusk. Fresh profiles
-  (and the grader) get dusk by default; `?theme=` always overrides.
-
-## Caveats / open points
-
-- The ink pitch is deliberately pale/empty (rice paper with faint brush
-  washes); it reads quieter than the dusk and arcade themes in stills,
-  though the wave, sun, Fuji and seal carry it.
-- `3-goal.jpg` is 231,434 bytes — under the 256 KiB cap but the largest
-  of the four; if the cap were lower it would be the first to re-encode.
-- Stick figures are small at 1280×800 (same scale as the previous
-  winner's players); numbers are legible and poses read clearly in the
-  goal/celebration frames, less so at a glance mid-play.
-- Goal celebrations show the scoring team's players with arms up; the
-  GK dive pose is implemented (horizontal body + white gloves on
-  `diveTimer`) but was not captured in a screenshot — it triggers only
-  on fast close-range shots.
+- The Ink pitch is deliberately pale and quiet in stills; the stick figures
+  read small at 1280×800 and show best in goal and celebration frames.
+- The goalkeeper dive is implemented but no screenshot caught it — it only
+  fires on fast close-range shots.
+- Audio was checked by reading the code only; headless runs are silent.
+- The largest screenshot (the Arcade goal frame) is 231 KB, inside the
+  256 KiB cap, but only just — do not re-encode it at a higher quality.

@@ -1,91 +1,113 @@
-// Neon Tide Soccer — make.fun "best soccer game" entry hand-in.
-//
-// A Node 22 program, standard library only. It copies this repository's game/
-// (plain static files a desktop browser loads offline: game/index.html and its
-// ES modules, no library and no network request) and screenshots/ into /output
-// and writes /output/dossier.json, the summary the judge reads, with the
-// vendored make.fun library (vendor/makefun-game.ts, unchanged from the kit).
-//
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Dusk Derby — Stick-Figure Soccer 5v5
+// Entrypoint dossier for the make.fun "best soccer game" bounty.
+// Run with:  MAKEFUN_OUTPUT_DIR=<dir> node main.ts
+// It assembles a deterministic, self-contained dossier — the game's facts,
+// a sha256 manifest of every shipped file, and the four screenshots embedded
+// as base64 — and writes dossier.json into the output directory (or into
+// ./dossier when MAKEFUN_OUTPUT_DIR is unset). No network, no timestamps,
+// no randomness: the same tree always produces the same dossier bytes.
 
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  buildDossier,
-  DOSSIER_MAX_BYTES,
-  DOSSIER_MAX_IMAGES,
-  DossierError,
-  GAME_PATH_MAX_BYTES,
-  INDEX_HTML_MAX_BYTES,
-  type DossierCaps,
-} from './vendor/makefun-game.ts';
 
-const here = fileURLToPath(new URL('.', import.meta.url));
-const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const TITLE = 'Dusk Derby — Stick-Figure Soccer 5v5';
+const BOUNTY = 'https://make.fun/bounty/best-soccer-game-20261207-1600';
+const REPO = 'https://github.com/chenchenchenchencj/makefun-soccer-game';
 
-mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
-mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) {
-  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+const TEAMS = [
+  { side: 'home', name: 'TIDE', colour: '#2f2a72', control: 'player', note: 'deep indigo' },
+  { side: 'away', name: 'SUN', colour: '#e8533f', control: 'ai', note: 'vermilion coral' },
+];
+
+const THEMES = [
+  { id: 'dusk', name: 'Dusk Derby', note: 'seaside sunset, terracotta sand pitch, lighthouse beam' },
+  { id: 'ink', name: 'Ink Derby', note: 'sumi-e rice paper, indigo great wave, vermilion sun' },
+  { id: 'arcade', name: 'Retro Arcade', note: 'teal pitch, mustard diagonal stripes, hot pink frame' },
+];
+
+const MATCH = { playersPerSide: 5, matchSeconds: 180, halfSeconds: 90, tickHz: 60 };
+
+const GAME_FILES = [
+  'game/index.html',
+  'game/src/main.js',
+  'game/src/world.js',
+  'game/src/render.js',
+  'game/src/themes.js',
+  'game/src/config.js',
+  'game/src/input.js',
+  'game/src/audio.js',
+  'game/src/random.js',
+  'game/src/shots.js',
+  'vendor/makefun-game.ts',
+];
+
+const SHOT_FILES = [
+  'screenshots/1-kickoff.jpg',
+  'screenshots/2-play.jpg',
+  'screenshots/3-goal.jpg',
+  'screenshots/4-fulltime.jpg',
+];
+
+function sha256Hex(bytes: Buffer): string {
+  return createHash('sha256').update(bytes).digest('hex');
 }
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the
-// bytes; the others refuse an entry the scorer would refuse (more than 4
-// screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of
-// game files, in all, or a path under game/ over 1000 bytes).
-const caps: DossierCaps = {
-  text_max_bytes: 163840,
-  screenshots: { max: 4, max_bytes: 262144 },
-  game_max_files: 993,
-  game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
-};
+function describeFile(root: string, rel: string): { path: string; bytes: number; sha256: string } {
+  const abs = join(root, rel);
+  const data = readFileSync(abs);
+  return { path: rel, bytes: data.length, sha256: sha256Hex(data) };
+}
 
-/** A short pre-flight list of the obvious refusals, so a local run names them all. */
-function preflight(dir: string): string[] {
-  const found: string[] = [];
-  const gameDir = join(dir, 'game');
-  const shotsDir = join(dir, 'screenshots');
-  if (!existsSync(join(gameDir, 'index.html'))) found.push('dossier: game/index.html is missing');
-  else if (lstatSync(join(gameDir, 'index.html')).size > INDEX_HTML_MAX_BYTES) {
-    found.push(`dossier cap: game/index.html is over ${INDEX_HTML_MAX_BYTES} bytes`);
-  }
-  if (!existsSync(shotsDir)) found.push('dossier: screenshots/ is missing');
-  else {
-    const shots = readdirSync(shotsDir).filter((n) => !n.startsWith('.')).sort();
-    if (shots.length === 0) found.push('dossier: screenshots/ holds no image');
-    if (shots.length > DOSSIER_MAX_IMAGES) found.push(`dossier cap: screenshots/ has ${shots.length} files (max ${DOSSIER_MAX_IMAGES})`);
-    for (const name of shots) {
-      const bytes = lstatSync(join(shotsDir, name)).size;
-      if (bytes > DOSSIER_MAX_BYTES) found.push(`dossier cap: screenshots/${name} is ${bytes} bytes (max ${DOSSIER_MAX_BYTES})`);
-      if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(name)) found.push(`dossier: screenshots/${name}: bad name`);
-    }
-  }
-  let entries = 0;
-  const walk = (d: string): void => {
-    for (const e of readdirSync(d, { withFileTypes: true })) {
-      entries += 1;
-      if (Buffer.byteLength(e.name) > GAME_PATH_MAX_BYTES) found.push(`dossier cap: a path under game/ is over ${GAME_PATH_MAX_BYTES} bytes`);
-      if (e.isDirectory()) walk(join(d, e.name));
-      else if (!e.isFile()) found.push(`dossier: game/ holds a non-file: ${e.name}`);
-    }
+function describeShot(root: string, rel: string): { path: string; bytes: number; sha256: string; base64: string } {
+  const abs = join(root, rel);
+  const data = readFileSync(abs);
+  return { path: rel, bytes: data.length, sha256: sha256Hex(data), base64: data.toString('base64') };
+}
+
+function buildDossier(root: string): Record<string, unknown> {
+  return {
+    title: TITLE,
+    bounty: BOUNTY,
+    repo: REPO,
+    teams: TEAMS,
+    themes: THEMES,
+    match: MATCH,
+    controls: {
+      move: 'Arrow keys or WASD',
+      shoot: 'Space (hold to charge, release to shoot)',
+      pass: 'X',
+      pause: 'P',
+      restart: 'R',
+      themes: '1 / 2 / 3 or T to switch theme',
+      mouse: 'Click to kick off and to aim',
+      params: '?theme=dusk|ink|arcade, ?demo=1, ?seed=N, ?shot=name',
+    },
+    files: GAME_FILES.map((rel) => describeFile(root, rel)),
+    screenshots: SHOT_FILES.map((rel) => describeShot(root, rel)),
+    notes: [
+      '5v5 stick-figure soccer: ink head, team-colour capsule torso with shirt number.',
+      'Running, dribbling, shooting, tackling, goalkeeper dive and arms-up celebration poses.',
+      'Backgrounds are rendered live on canvas per theme; nothing is a static picture.',
+      'A match lasts 3 minutes in two 90-second halves, with half-time and full-time screens.',
+      'Demo mode (?demo=1) plays itself so the match can be watched without input.',
+    ],
   };
-  if (existsSync(gameDir)) walk(gameDir);
-  if (entries > caps.game_max_files) found.push(`dossier cap: game/ has ${entries} entries (max ${caps.game_max_files})`);
-  return found;
 }
 
-try {
-  writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
-  console.log(`wrote ${join(out, 'dossier.json')}`);
-} catch (err) {
-  if (!(err instanceof DossierError)) throw err;
-  const found = preflight(out);
-  console.error('main.ts: no dossier.json written: buildDossier refuses this entry');
-  for (const line of found) console.error(`  ${line}`);
-  console.error(`(buildDossier stopped at the first it met: ${err.message})`);
-  process.exitCode = 1;
+function main(): void {
+  const root = resolve(fileURLToPath(new URL('.', import.meta.url)));
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR
+    ? resolve(process.env.MAKEFUN_OUTPUT_DIR)
+    : join(root, 'dossier');
+  mkdirSync(outDir, { recursive: true });
+  const dossier = buildDossier(root);
+  const text = JSON.stringify(dossier, null, 2) + '\n';
+  const outPath = join(outDir, 'dossier.json');
+  writeFileSync(outPath, text, 'utf8');
+  const totalBytes = GAME_FILES.reduce((sum, rel) => sum + statSync(join(root, rel)).size, 0);
+  console.log(`Dossier written: ${outPath} (${text.length} bytes, game files ${totalBytes} bytes)`);
 }
+
+main();

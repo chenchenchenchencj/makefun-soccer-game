@@ -1,5 +1,6 @@
-// Tuning constants, field geometry, team rosters, physics parameters, and palette for Dusk Derby.
-// Everything uses the fixed 1280x720 logical canvas; the renderer scales it to fit any viewport.
+// Dusk Derby setup: pitch size, team line-ups, timings, physics numbers
+// and the colour palette. The game draws on a fixed 1280 by 720 stage and
+// the renderer scales that stage to whatever window it is given.
 
 export const FIELD = {
   width: 1280,
@@ -157,3 +158,7 @@ export const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 export const BEST_KEY = 'neon-tide-soccer.best';
 export const THEME_KEY = 'dusk-derby.theme';
 export const DEFAULT_THEME_ID = 'dusk';
+
+// The three keys above are the only strings the game stores in the
+// browser: the best-result record, the remembered theme, and the theme
+// used on a first visit before anything has been stored.

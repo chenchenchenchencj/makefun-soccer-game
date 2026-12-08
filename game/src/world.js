@@ -1,17 +1,9 @@
-// Pure 5v5 soccer rules, physics, and AI simulation. No DOM or canvas dependencies.
-import {
-  BALL_PHYSICS,
-  HALF_SECONDS,
-  MATCH_SECONDS,
-  PITCH,
-  PLAYER_PHYSICS,
-  TEAM_AWAY,
-  TEAM_HOME,
-  TEAMS,
-  TIMERS,
-} from './config.js';
+// Match simulation for Dusk Derby: five-a-side rules, ball and player
+// physics, and the away-side AI. This module never touches the DOM or a
+// canvas, so it can run headless for balance checks.
+import { TEAM_HOME, TEAM_AWAY, TEAMS, PITCH, TIMERS, MATCH_SECONDS, HALF_SECONDS, PLAYER_PHYSICS, BALL_PHYSICS } from './config.js';
 
-export { TEAM_AWAY, TEAM_HOME };
+export { TEAM_HOME, TEAM_AWAY };
 
 export const EVENT_GOAL = 1 << 0;
 export const EVENT_HALFTIME = 1 << 1;
@@ -1086,6 +1078,8 @@ function stepParticles(state, dt) {
 }
 
 /** Create a complete 5v5 match simulation bound to a seeded `random` generator. */
+// Build a fresh match: place both teams in kickoff formation, put the
+// ball on the centre spot, and reset the clock, the score and the phase.
 export function createMatch(random) {
   const state = {
     players: createPlayers(),
